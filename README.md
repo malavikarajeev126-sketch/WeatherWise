@@ -1,8 +1,7 @@
-# WeatherWise
-A modern weather dashboard built with Python, Flask and Open-Meteo API.
 
 # WeatherWise
 
+https://weatherwise-dbqc.onrender.com?utm_source=chatgpt.com
 WeatherWise is a simple weather dashboard built using Python and Flask. It allows users to search for a city and view its current weather conditions along with a five-day forecast.
 
 I started this project to get more familiar with Flask, API integration and building a complete web application using Python.
