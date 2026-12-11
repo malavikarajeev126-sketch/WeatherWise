@@ -1,0 +1,45 @@
+<!doctype html>
+<title>WeatherWise (test page)</title>
+
+<form action="/weather" method="get">
+  <input name="city" value="{{ query }}" placeholder="Enter a city">
+  <button>Search</button>
+</form>
+
+{% if error %}
+  <p style="color: red;">{{ error }}</p>
+{% endif %}
+
+{% if matches %}
+  <p>Multiple cities found. Pick one:</p>
+  <ul>
+    {% for m in matches %}
+      <li>
+        <a href="{{ url_for('weather_details', lat=m.latitude, lon=m.longitude,
+                            name=m.name, admin1=m.admin1, country=m.country) }}">
+          {{ m.name }}{% if m.admin1 %}, {{ m.admin1 }}{% endif %}, {{ m.country }}
+        </a>
+      </li>
+    {% endfor %}
+  </ul>
+{% endif %}
+
+{% if weather %}
+  <h2>{{ location.name }}{% if location.admin1 %}, {{ location.admin1 }}{% endif %}, {{ location.country }}</h2>
+  <p>
+    {{ weather.current.temperature }}{{ weather.units.temperature }},
+    {{ weather.current.condition }},
+    humidity {{ weather.current.humidity }}{{ weather.units.humidity }},
+    wind {{ weather.current.wind_speed }} {{ weather.units.wind_speed }}
+  </p>
+  <h3>5-day forecast</h3>
+  <ul>
+    {% for day in weather.forecast %}
+      <li>
+        {{ day.date }}: {{ day.condition }},
+        {{ day.temp_min }} to {{ day.temp_max }}{{ weather.units.temperature }},
+        rain chance {{ day.precipitation_probability }}%
+      </li>
+    {% endfor %}
+  </ul>
+{% endif %}
