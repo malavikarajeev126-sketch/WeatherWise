@@ -1,45 +1,202 @@
-<!doctype html>
-<title>WeatherWise (test page)</title>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% if weather and location %}{{ location.name }} · {% endif %}WeatherWise</title>
 
-<form action="/weather" method="get">
-  <input name="city" value="{{ query }}" placeholder="Enter a city">
-  <button>Search</button>
-</form>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
 
-{% if error %}
-  <p style="color: red;">{{ error }}</p>
-{% endif %}
+<!-- script.js changes data-theme to match the weather (clear, rain, snow...) -->
+<body data-theme="default">
 
-{% if matches %}
-  <p>Multiple cities found. Pick one:</p>
-  <ul>
-    {% for m in matches %}
-      <li>
-        <a href="{{ url_for('weather_details', lat=m.latitude, lon=m.longitude,
-                            name=m.name, admin1=m.admin1, country=m.country) }}">
-          {{ m.name }}{% if m.admin1 %}, {{ m.admin1 }}{% endif %}, {{ m.country }}
-        </a>
-      </li>
-    {% endfor %}
-  </ul>
-{% endif %}
+  <!-- Decorative blurred shapes behind the glass cards -->
+  <div class="blob blob-1" aria-hidden="true"></div>
+  <div class="blob blob-2" aria-hidden="true"></div>
 
-{% if weather %}
-  <h2>{{ location.name }}{% if location.admin1 %}, {{ location.admin1 }}{% endif %}, {{ location.country }}</h2>
-  <p>
-    {{ weather.current.temperature }}{{ weather.units.temperature }},
-    {{ weather.current.condition }},
-    humidity {{ weather.current.humidity }}{{ weather.units.humidity }},
-    wind {{ weather.current.wind_speed }} {{ weather.units.wind_speed }}
-  </p>
-  <h3>5-day forecast</h3>
-  <ul>
-    {% for day in weather.forecast %}
-      <li>
-        {{ day.date }}: {{ day.condition }},
-        {{ day.temp_min }} to {{ day.temp_max }}{{ weather.units.temperature }},
-        rain chance {{ day.precipitation_probability }}%
-      </li>
-    {% endfor %}
-  </ul>
-{% endif %}
+  <main class="app">
+
+    <!-- ===== Header ===== -->
+    <header class="header">
+      <h1 class="logo"><span aria-hidden="true">🌤️</span> WeatherWise</h1>
+      <p class="tagline">Live weather and a 5-day forecast for any city</p>
+    </header>
+
+    <!-- ===== Search bar (sends ?city=... to the /weather route) ===== -->
+    <form class="search glass" id="search-form" action="{{ url_for('weather_search') }}" method="get">
+      <label for="city" class="visually-hidden">City name</label>
+      <input
+        type="text"
+        id="city"
+        name="city"
+        value="{{ query }}"
+        placeholder="Search for a city..."
+        autocomplete="off"
+        autofocus
+      >
+      <button type="submit">🔍 Search</button>
+    </form>
+
+    <!-- ===== 1) Error message ===== -->
+    {% if error %}
+      <section class="message glass fade-up" role="alert">
+        <div class="message-icon" aria-hidden="true">⚠️</div>
+        <h2>Something went wrong</h2>
+        <p class="message-text">{{ error }}</p>
+        <p class="message-hint">Check the spelling or try a different city.</p>
+      </section>
+
+    <!-- ===== 2) Several cities matched: let the user choose ===== -->
+    {% elif matches %}
+      <section class="fade-up">
+        <h2 class="section-title">Multiple locations found for “{{ query }}”</h2>
+        <p class="section-subtitle">Pick the one you meant:</p>
+
+        <div class="match-list">
+          {% for m in matches %}
+            <a
+              class="match glass fade-up js-loader"
+              style="--i: {{ loop.index0 }}"
+              href="{{ url_for('weather_details',
+                               lat=m.latitude, lon=m.longitude,
+                               name=m.name, admin1=m.admin1, country=m.country) }}"
+            >
+              <span class="match-pin" aria-hidden="true">📍</span>
+              <span class="match-info">
+                <strong>{{ m.name }}</strong>
+                <span>
+                  {% if m.admin1 %}{{ m.admin1 }}, {% endif %}{{ m.country or 'Unknown country' }}
+                </span>
+              </span>
+              <span class="match-arrow" aria-hidden="true">→</span>
+            </a>
+          {% endfor %}
+        </div>
+      </section>
+
+    <!-- ===== 3) Weather results ===== -->
+    {% elif weather %}
+
+      <!-- Current weather -->
+      <section class="hero glass fade-up">
+        <div class="hero-main">
+          <h2 class="location">
+            {{ location.name }}
+          </h2>
+          <p class="location-sub">
+            {% if location.admin1 %}{{ location.admin1 }}, {% endif %}{{ location.country }}
+            · Lat {{ location.latitude|float|round(2) }}, Lon {{ location.longitude|float|round(2) }}
+          </p>
+
+          <p class="temp">
+            {{ weather.current.temperature|round|int }}<small>{{ weather.units.temperature }}</small>
+          </p>
+          <p class="condition">{{ weather.current.condition }}</p>
+        </div>
+
+        <!-- script.js turns the weather code into an emoji icon -->
+        <div
+          class="hero-icon"
+          id="current-icon"
+          data-weather-code="{{ weather.current.weather_code }}"
+          aria-hidden="true"
+        ></div>
+      </section>
+
+      <!-- Extra details -->
+      <section class="details">
+        <article class="detail glass fade-up" style="--i: 1">
+          <p class="detail-label">💧 Humidity</p>
+          <p class="detail-value">{{ weather.current.humidity|round|int }}{{ weather.units.humidity }}</p>
+          <div class="bar"><div class="bar-fill" style="width: {{ weather.current.humidity|round|int }}%"></div></div>
+        </article>
+
+        <article class="detail glass fade-up" style="--i: 2">
+          <p class="detail-label">💨 Wind speed</p>
+          <p class="detail-value">{{ weather.current.wind_speed|round(1) }} <small>{{ weather.units.wind_speed }}</small></p>
+        </article>
+
+        <article class="detail glass fade-up" style="--i: 3">
+          <p class="detail-label">🌡️ Today's high / low</p>
+          <p class="detail-value">
+            {{ weather.forecast[0].temp_max|round|int }}° / {{ weather.forecast[0].temp_min|round|int }}°
+          </p>
+        </article>
+
+        <article class="detail glass fade-up" style="--i: 4">
+          <p class="detail-label">🌧️ Chance of rain</p>
+          <p class="detail-value">
+            {% if weather.forecast[0].precipitation_probability is not none %}
+              {{ weather.forecast[0].precipitation_probability }}%
+            {% else %}
+              N/A
+            {% endif %}
+          </p>
+        </article>
+      </section>
+
+      <!-- 5-day forecast -->
+      <section>
+        <h2 class="section-title">5-Day Forecast</h2>
+
+        <div class="forecast-grid">
+          {% for day in weather.forecast %}
+            <article class="day glass fade-up" style="--i: {{ loop.index0 + 2 }}">
+              <div class="day-header">
+                <p class="day-name">
+                  {% if loop.first %}Today{% else %}<span data-date="{{ day.date }}" data-format="weekday">{{ day.date }}</span>{% endif %}
+                </p>
+                <p class="day-date" data-date="{{ day.date }}" data-format="short">{{ day.date }}</p>
+              </div>
+
+              <div class="day-icon" data-weather-code="{{ day.weather_code }}" aria-hidden="true"></div>
+
+              <p class="day-condition">{{ day.condition }}</p>
+
+              <div class="day-temps">
+                <strong>{{ day.temp_max|round|int }}{{ weather.units.temperature }}</strong>
+                <span>{{ day.temp_min|round|int }}{{ weather.units.temperature }}</span>
+              </div>
+
+              {% if day.precipitation_probability is not none %}
+                <p class="day-rain">💧 {{ day.precipitation_probability }}%</p>
+              {% endif %}
+            </article>
+          {% endfor %}
+        </div>
+      </section>
+
+    <!-- ===== 4) First visit: welcome screen ===== -->
+    {% else %}
+      <section class="message glass fade-up">
+        <div class="message-icon" aria-hidden="true">🌍</div>
+        <h2>Search for any city</h2>
+        <p class="message-text">Type a city name above to see its current weather and forecast.</p>
+
+        <div class="chips">
+          <span class="chips-label">Try:</span>
+          {% for city in ['Kochi', 'Mumbai', 'London', 'Tokyo', 'New York'] %}
+            <a class="chip js-loader" href="{{ url_for('weather_search', city=city) }}">{{ city }}</a>
+          {% endfor %}
+        </div>
+      </section>
+    {% endif %}
+
+    <footer class="footer">
+      Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>
+    </footer>
+  </main>
+
+  <!-- Loading overlay (shown by script.js while the next page loads) -->
+  <div class="loader" id="loader" aria-hidden="true">
+    <div class="spinner"></div>
+    <p>Fetching the weather…</p>
+  </div>
+
+  <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

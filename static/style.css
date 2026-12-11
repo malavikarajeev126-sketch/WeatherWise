@@ -1,0 +1,314 @@
+/* ==========================================================
+   WeatherWise styles
+   1. Variables & weather themes
+   2. Base
+   3. Glass effect
+   4. Layout pieces (header, search, hero, details, forecast...)
+   5. Animations
+   6. Responsive rules
+   ========================================================== */
+
+/* ---------- 1. Variables & weather themes ---------- */
+:root {
+  --text: #ffffff;
+  --text-soft: rgba(255, 255, 255, 0.78);
+  --glass-bg: rgba(255, 255, 255, 0.14);
+  --glass-border: rgba(255, 255, 255, 0.3);
+  --radius: 24px;
+
+  /* Default background colors (used before a search) */
+  --g1: #4c6ef5;
+  --g2: #7048e8;
+  --g3: #9c36b5;
+}
+
+/* script.js sets data-theme on <body>, which swaps these colors */
+body[data-theme="clear"]  { --g1: #1e90ff; --g2: #38b6ff; --g3: #ffb347; }
+body[data-theme="cloudy"] { --g1: #606c88; --g2: #7f8ea3; --g3: #3f4c6b; }
+body[data-theme="fog"]    { --g1: #6b7a8f; --g2: #8d9db0; --g3: #4b5563; }
+body[data-theme="rain"]   { --g1: #1f3b5c; --g2: #2c5364; --g3: #3a6073; }
+body[data-theme="snow"]   { --g1: #5c7ca8; --g2: #86a1c9; --g3: #aec3e0; }
+body[data-theme="storm"]  { --g1: #1a1a2e; --g2: #3b2f63; --g3: #16213e; }
+
+/* ---------- 2. Base ---------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  min-height: 100vh;
+  font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--text);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.18);
+  background: linear-gradient(135deg, var(--g1), var(--g2), var(--g3));
+  background-size: 200% 200%;
+  background-attachment: fixed;
+  animation: gradientShift 18s ease infinite, pageFade 0.6s ease both;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.app {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 32px 16px 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Soft blurred shapes in the background for depth */
+.blob {
+  position: fixed;
+  z-index: -1;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.7);
+  filter: blur(80px);
+  opacity: 0.3;
+  pointer-events: none;
+}
+.blob-1 { width: 380px; height: 380px; top: -120px; left: -100px; animation: float 14s ease-in-out infinite; }
+.blob-2 { width: 320px; height: 320px; bottom: -100px; right: -80px; animation: float 18s ease-in-out infinite reverse; }
+
+/* ---------- 3. Glassmorphism ---------- */
+.glass {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.18);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+}
+
+/* ---------- 4. Layout pieces ---------- */
+
+/* Header */
+.header { text-align: center; }
+.logo { font-size: clamp(1.8rem, 5vw, 2.6rem); font-weight: 700; letter-spacing: -0.02em; }
+.tagline { margin-top: 4px; color: var(--text-soft); }
+
+/* Search bar */
+.search {
+  display: flex;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 999px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.search:focus-within {
+  border-color: rgba(255, 255, 255, 0.75);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.22), 0 0 0 4px rgba(255, 255, 255, 0.15);
+}
+.search input {
+  flex: 1;
+  min-width: 0; /* lets the input shrink on small screens */
+  padding: 12px 18px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 1.05rem;
+}
+.search input::placeholder { color: var(--text-soft); }
+.search button {
+  padding: 12px 26px;
+  border: 0;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #25306b;
+  font: inherit;
+  font-weight: 600;
+  text-shadow: none;
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.search button:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2); }
+.search button:active { transform: translateY(0); }
+
+/* Section titles */
+.section-title { font-size: 1.3rem; font-weight: 600; margin-bottom: 6px; }
+.section-subtitle { color: var(--text-soft); margin-bottom: 16px; }
+section > .section-title:only-child { margin-bottom: 16px; }
+
+/* Message cards (error + welcome) */
+.message { padding: 40px 24px; text-align: center; }
+.message-icon { font-size: 3.5rem; margin-bottom: 8px; }
+.message h2 { font-size: 1.5rem; margin-bottom: 8px; }
+.message-text { font-size: 1.05rem; }
+.message-hint { margin-top: 6px; color: var(--text-soft); font-size: 0.95rem; }
+
+/* Quick-pick city chips */
+.chips { margin-top: 24px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; }
+.chips-label { color: var(--text-soft); }
+.chip {
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid var(--glass-border);
+  transition: background 0.2s, transform 0.2s;
+}
+.chip:hover { background: rgba(255, 255, 255, 0.32); transform: translateY(-2px); }
+
+/* City choices (ambiguous search) */
+.match-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+.match {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 20px;
+  transition: transform 0.2s, background 0.2s;
+}
+.match:hover { transform: translateY(-3px); background: rgba(255, 255, 255, 0.24); }
+.match-pin { font-size: 1.6rem; }
+.match-info { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.match-info strong { font-size: 1.1rem; }
+.match-info span { color: var(--text-soft); font-size: 0.95rem; }
+.match-arrow { font-size: 1.3rem; transition: transform 0.2s; }
+.match:hover .match-arrow { transform: translateX(4px); }
+
+/* Current weather card */
+.hero {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 24px;
+  padding: 32px 36px;
+}
+.location { font-size: 1.6rem; font-weight: 600; }
+.location-sub { color: var(--text-soft); font-size: 0.95rem; }
+.temp {
+  margin-top: 12px;
+  font-size: clamp(4rem, 13vw, 6.5rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+.temp small { font-size: 0.35em; font-weight: 500; letter-spacing: 0; vertical-align: top; position: relative; top: 0.25em; }
+.condition { margin-top: 6px; font-size: 1.4rem; font-weight: 500; }
+.hero-icon {
+  font-size: clamp(5rem, 18vw, 9rem);
+  line-height: 1;
+  filter: drop-shadow(0 12px 20px rgba(0, 0, 0, 0.25));
+  animation: bob 4s ease-in-out infinite;
+}
+
+/* Detail tiles */
+.details { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.detail { padding: 20px; }
+.detail-label { color: var(--text-soft); font-size: 0.9rem; margin-bottom: 8px; }
+.detail-value { font-size: 1.6rem; font-weight: 600; }
+.detail-value small { font-size: 0.9rem; font-weight: 500; color: var(--text-soft); }
+.bar { margin-top: 12px; height: 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.2); overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 999px; background: #ffffff; }
+
+/* Forecast cards */
+.forecast-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; }
+.day { padding: 20px 12px; text-align: center; transition: transform 0.2s, background 0.2s; }
+.day:hover { transform: translateY(-4px); background: rgba(255, 255, 255, 0.22); }
+.day-name { font-weight: 600; }
+.day-date { color: var(--text-soft); font-size: 0.85rem; }
+.day-icon { font-size: 2.8rem; margin: 12px 0 6px; }
+.day-condition { font-size: 0.85rem; color: var(--text-soft); min-height: 2.4em; }
+.day-temps { margin-top: 8px; display: flex; justify-content: center; gap: 8px; }
+.day-temps strong { font-size: 1.1rem; }
+.day-temps span { color: var(--text-soft); }
+.day-rain { margin-top: 6px; font-size: 0.85rem; color: var(--text-soft); }
+
+/* Footer */
+.footer { text-align: center; color: var(--text-soft); font-size: 0.85rem; }
+.footer a { text-decoration: underline; }
+
+/* Loading overlay */
+.loader {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  background: rgba(10, 15, 40, 0.45);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s;
+}
+.loader.is-active { opacity: 1; pointer-events: all; }
+.spinner {
+  width: 56px;
+  height: 56px;
+  border: 5px solid rgba(255, 255, 255, 0.25);
+  border-top-color: #ffffff;
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+
+/* ---------- 5. Animations ---------- */
+@keyframes gradientShift { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+@keyframes pageFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes float { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(40px, 30px); } }
+@keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+/* Cards fade in one after another (--i is set in the HTML) */
+.fade-up { animation: fadeUp 0.6s ease both; animation-delay: calc(var(--i, 0) * 80ms); }
+
+/* Respect people who turn animations off in their system settings */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* ---------- 6. Responsive ---------- */
+
+/* Tablets */
+@media (max-width: 800px) {
+  .details { grid-template-columns: repeat(2, 1fr); }
+
+  /* Forecast becomes a vertical list: one row per day */
+  .forecast-grid { grid-template-columns: 1fr; gap: 12px; }
+  .day {
+    display: grid;
+    grid-template-columns: 1.1fr auto 1.4fr auto;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 18px;
+    text-align: left;
+  }
+  .day-icon { margin: 0; font-size: 2.2rem; }
+  .day-condition { min-height: 0; }
+  .day-temps { margin-top: 0; }
+  .day-rain { display: none; }
+}
+
+/* Phones */
+@media (max-width: 480px) {
+  .app { padding: 20px 12px 40px; gap: 18px; }
+  .hero { grid-template-columns: 1fr; text-align: center; padding: 24px 20px; }
+  .hero-icon { order: -1; }
+  .search button { padding: 12px 18px; }
+  .details { gap: 12px; }
+  .detail { padding: 16px; }
+  .detail-value { font-size: 1.3rem; }
+  .day { grid-template-columns: 1fr auto auto; }
+  .day-condition { display: none; }
+}
